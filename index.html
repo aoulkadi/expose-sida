@@ -536,6 +536,30 @@ body.voice-frozen .auto-badge{background:rgba(255,201,77,.14); border-color:rgba
   .player-row .tog{flex:1 1 0; padding:8px 4px}
 }
 
+
+/* ===== PC only: phones, tablets and narrow windows get the gate ===== */
+.pc-gate{display:none}
+@media (max-width:1023px), (pointer:coarse) and (hover:none){
+  .app,.start,.menu,.follow-toast{display:none !important}
+  .pc-gate{position:fixed; inset:0; z-index:200; display:grid; place-items:center; overflow-y:auto;
+    padding:28px 20px calc(28px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    background:
+      radial-gradient(760px 480px at 50% 8%, rgba(255,51,85,.30), transparent 65%),
+      radial-gradient(620px 460px at 12% 108%, rgba(46,230,200,.16), transparent 65%),
+      linear-gradient(165deg,#0b1224,#070b16 62%)}
+  .pc-gate-card{max-width:560px; width:100%; text-align:center; border:1px solid rgba(255,255,255,.18);
+    border-radius:32px; padding:34px 28px 30px;
+    background:linear-gradient(165deg,rgba(255,255,255,.10),rgba(255,255,255,.04));
+    box-shadow:0 34px 90px rgba(0,0,0,.55)}
+  .pc-gate-card svg{width:min(250px,72vw); height:auto; margin:0 auto 6px; display:block;
+    filter:drop-shadow(0 22px 44px rgba(255,51,85,.30))}
+  .pc-gate-card h1{font-size:clamp(1.9rem,8vw,2.7rem); margin-bottom:10px}
+  .pc-gate-card p{max-width:460px; margin:0 auto}
+  .pc-gate-pill{display:inline-flex; align-items:center; gap:8px; margin-top:20px;
+    background:rgba(46,230,200,.13); border:1px solid rgba(46,230,200,.55); color:#b9fff2;
+    border-radius:999px; padding:9px 20px; font-weight:900; font-size:.95rem}
+  .pc-gate-note{margin-top:16px; color:var(--muted); font-size:.9rem; line-height:1.85}
+}
 </style>
 </head>
 <body>
@@ -1061,7 +1085,7 @@ body.voice-frozen .auto-badge{background:rgba(255,201,77,.14); border-color:rgba
     <h1>السيدا<br><span class="grad">الحقيقة أقوى من الخوف</span></h1>
     <p>عرض تفاعلي واحد في علوم الحياة والأرض: اثنتا عشرة صفحة بداخل واجهة واحدة، بتعليق صوتي يشرح كل صفحة، ومحاكاة متحركة، وألعاب واختبار بنتائج فورية.</p>
     <div class="start-feats">
-      <span>🖥️ واجهة واحدة · 12 صفحة</span><span>🔊 تعليق صوتي بالعربية</span><span>⬇ الشاشة تقف عند ما يُقرأ</span>
+      <span>🖥️ للحاسوب فقط · 12 صفحة</span><span>🔊 تعليق صوتي بالعربية</span><span>⬇ الشاشة تقف عند ما يُقرأ</span>
       <span>🎬 محاكاة عبر السنين</span><span>🏆 ألعاب ونتائج فورية</span>
     </div>
     <div class="start-btns">
@@ -1075,9 +1099,45 @@ body.voice-frozen .auto-badge{background:rgba(255,201,77,.14); border-color:rgba
 <audio id="narrAudio" preload="auto"></audio>
 <div class="confetti" id="confetti" aria-hidden="true"></div>
 
+<!-- PC only gate : shown on phones, tablets and narrow windows -->
+<div class="pc-gate" role="alertdialog" aria-label="هذا العرض للحاسوب فقط">
+  <div class="pc-gate-card">
+    <svg viewBox="0 0 320 240" aria-hidden="true">
+      <rect x="34" y="18" width="252" height="158" rx="18" fill="rgba(10,16,34,.92)" stroke="rgba(255,255,255,.35)" stroke-width="3"/>
+      <rect x="48" y="32" width="224" height="130" rx="11" fill="rgba(255,51,85,.10)"/>
+      <use href="#virusShape" transform="translate(105,28) scale(0.55)"/>
+      <path d="M140 176 h40 l7 26 h-54 Z" fill="rgba(255,255,255,.22)"/>
+      <rect x="104" y="202" width="112" height="9" rx="4.5" fill="rgba(255,255,255,.35)"/>
+      <rect x="76" y="222" width="168" height="12" rx="6" fill="rgba(255,255,255,.14)" stroke="rgba(255,255,255,.30)" stroke-width="2"/>
+      <g fill="rgba(255,255,255,.45)">
+        <rect x="88" y="226" width="16" height="4" rx="2"/><rect x="112" y="226" width="16" height="4" rx="2"/>
+        <rect x="136" y="226" width="16" height="4" rx="2"/><rect x="160" y="226" width="16" height="4" rx="2"/>
+        <rect x="184" y="226" width="16" height="4" rx="2"/><rect x="208" y="226" width="16" height="4" rx="2"/>
+      </g>
+    </svg>
+    <h1>هذا العرض<br><span class="grad">للحاسوب فقط</span></h1>
+    <p>صُمّم هذا العرض التفاعلي ليُفتح على <b>حاسوب</b> بشاشة كبيرة، حيث يقرأ الصوت كل صفحة وتتحرك المحاكاة أمام القسم كاملاً.</p>
+    <div class="pc-gate-pill">🖥️ افتح الرابط على الحاسوب</div>
+    <div class="pc-gate-note">إذا كنت على حاسوب فعلاً، كبّر نافذة المتصفح إلى أقصى حد وسيظهر العرض مباشرة.</div>
+  </div>
+</div>
 <script>
 (function(){
 "use strict";
+/* PC only: on a phone, tablet or narrow window the gate shows instead,
+   nothing starts (no voice, no music) until a real PC screen is used. */
+var pcGateQuery=window.matchMedia("(max-width:1023px), (pointer:coarse) and (hover:none)");
+var pcGateBlockedAtLoad=pcGateQuery.matches;
+function pcGateChanged(e){
+  if(e.matches){
+    var a=document.getElementById("narrAudio"); if(a) a.pause();
+  }else if(pcGateBlockedAtLoad){
+    window.location.reload();
+  }
+}
+if(pcGateQuery.addEventListener) pcGateQuery.addEventListener("change",pcGateChanged);
+else if(pcGateQuery.addListener) pcGateQuery.addListener(pcGateChanged);
+if(pcGateBlockedAtLoad) return;
 var TITLES=["الافتتاحية","HIV أم السيدا؟","المغرب بالأرقام","محاكاة هجوم الفيروس","طرق الانتقال","لعبة صح أو خطأ","مراحل المرض","رحلة الكشف","العلاج يغيّر كل شيء","سيناريوهات الوقاية","اختبار الفهم","الخاتمة"];
 var slides=[].slice.call(document.querySelectorAll(".slide"));
 var cur=0, total=slides.length;
