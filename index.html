@@ -520,6 +520,12 @@ body.player-hidden .follow-toast{bottom:calc(92px + max(env(safe-area-inset-bott
   box-shadow:0 0 0 5px rgba(46,230,200,.10), 0 14px 36px rgba(46,230,200,.16) !important;
   transition:outline-color .35s, box-shadow .35s}
 h1.reading-now,h2.reading-now,p.reading-now{border-radius:16px}
+/* voice paused = every automatic movement on screen freezes with it,
+   in place, until the voice resumes; manual moves still animate */
+body.voice-frozen .virus-main,body.voice-frozen .virus-halo,body.voice-frozen .orbit-tag,
+body.voice-frozen .vs-badge,body.voice-frozen .ribbon-big,body.voice-frozen .auto-badge i,
+body.voice-frozen .wave i{animation-play-state:paused !important}
+body.voice-frozen .auto-badge{background:rgba(255,201,77,.14); border-color:rgba(255,201,77,.6); color:#ffe3a1}
 @media (max-width:620px){
   .show-player{padding:11px 12px; font-size:.88rem; white-space:nowrap}
   body.player-hidden .bottombar{gap:8px; padding-inline:10px}
@@ -1062,7 +1068,7 @@ h1.reading-now,h2.reading-now,p.reading-now{border-radius:16px}
       <button class="btn" id="startSound" type="button" autofocus>▶ ابدأ العرض كاملاً</button>
       <button class="btn ghost" id="startSilent" type="button">ابدأ بدون صوت</button>
     </div>
-    <div class="start-note">ضغطة واحدة فقط: بعدها يقرأ الصوت كل صفحة، وتقف الشاشة عند المربع الذي يقرأه ثم تنتقل إلى الموالي، ويمكن إخفاء شريط الصوت وإظهاره حتى لا يحجب القراءة، وتتحرك المحاكاة، وتظهر إجابات الألعاب والاختبار مع نتائجها، وينتقل العرض وحده من الصفحة الأولى إلى الأخيرة دون لمس أي زر. ويمكن الإيقاف أو التنقل يدوياً في أي لحظة.</div>
+    <div class="start-note">ضغطة واحدة فقط: بعدها يقرأ الصوت كل صفحة، وتقف الشاشة عند المربع الذي يقرأه ثم تنتقل إلى الموالي، ويمكن إخفاء شريط الصوت وإظهاره حتى لا يحجب القراءة، وتتحرك المحاكاة، وتظهر إجابات الألعاب والاختبار مع نتائجها، وينتقل العرض وحده من الصفحة الأولى إلى الأخيرة دون لمس أي زر. ويمكن الإيقاف أو التنقل يدوياً في أي لحظة: إذا أوقفتَ الصوت توقفت الحركات والمحاكاة معه في نفس النقطة حتى تستأنفه فتكمل معه، إلا ما حرّكته بيدك.</div>
   </div>
 </div>
 <button class="follow-toast" id="followToast" type="button">⏸ توقف التمرير التلقائي — اضغط لاستئنافه مع الصوت</button>
@@ -1092,16 +1098,19 @@ var dots=[].slice.call(dotsBox.children), menuItems=[].slice.call(menuGrid.child
 function animateCounters(slide){
   slide.querySelectorAll("[data-count]").forEach(function(el){
     if(el.dataset.done) return; el.dataset.done="1";
-    var target=parseFloat(el.dataset.count), dec=parseInt(el.dataset.dec||"0",10), t0=null, dur=1600;
+    var target=parseFloat(el.dataset.count), dec=parseInt(el.dataset.dec||"0",10), t0=null, lastTs=null, dur=1600;
     function frame(ts){
-      if(!t0)t0=ts; var p=Math.min((ts-t0)/dur,1), e=1-Math.pow(1-p,3), v=target*e;
+      if(!t0)t0=ts;
+      if(lastTs!==null&&voiceFrozen()) t0+=ts-lastTs; /* counter freezes with the voice */
+      lastTs=ts;
+      var p=Math.min((ts-t0)/dur,1), e=1-Math.pow(1-p,3), v=target*e;
       el.textContent=dec? v.toFixed(dec) : Math.round(v).toLocaleString("fr-FR").replace(/,/g," ");
       if(p<1) requestAnimationFrame(frame);
     }
     requestAnimationFrame(frame);
   });
   slide.querySelectorAll(".bar i[data-w]").forEach(function(b){
-    setTimeout(function(){ b.style.width=b.dataset.w+"%"; },250);
+    schedulePausable(function(){ b.style.width=b.dataset.w+"%"; },250,null);
   });
 }
 function go(i){
@@ -1513,6 +1522,7 @@ for(var i=0;i<46;i++){
     c:COLORS[i%4],a:.25+Math.random()*.55,ph:Math.random()*6.28});
 }
 function draw(t){
+  if(voiceFrozen()){ if(!reduced) requestAnimationFrame(draw); return; } /* background freezes with the voice */
   ctx.clearRect(0,0,W,H);
   parts.forEach(function(p){
     p.x+=p.vx; p.y+=p.vy;
@@ -1567,7 +1577,7 @@ var READ_STOPS=[
  /* 12 conclusion */ [[0,0,"h2"],[1,0,".lead"],[3,0,".grid3 .card:nth-child(1)"],[3,0.23,".grid3 .card:nth-child(2)"],[3,0.55,".grid3 .card:nth-child(3)"],[5,0,".sources"]]
 ];
 var readingStops=[], readingStopIdx=-1, readingEl=null, readingStopEnd=1, scrollAnim=null;
-var soundOn=false, autoAdvance=true, musicOn=false, overlayGone=false, userPaused=false;
+var soundOn=false, autoAdvance=true, musicOn=false, overlayGone=false, userPaused=false, voiceStalled=false;
 var audio=document.getElementById("narrAudio");
 var player=document.getElementById("player"), playBtn=document.getElementById("playBtn"),
     playerTitle=document.getElementById("playerTitle"), caption=document.getElementById("caption"),
@@ -1620,7 +1630,7 @@ function setMusic(on){
   document.getElementById("musicTog").setAttribute("aria-pressed",on?"true":"false");
   if(on){ ensureCtx(); if(!actx){musicOn=false;return;}
     musicGain.gain.cancelScheduledValues(actx.currentTime);
-    musicGain.gain.linearRampToValueAtTime(audio.paused?0.05:0.02,actx.currentTime+1.2);
+    musicGain.gain.linearRampToValueAtTime(voiceFrozen()?0:(audio.paused?0.05:0.02),actx.currentTime+1.2);
     playChord(); if(!musicTimer) musicTimer=setInterval(playChord,4600);
   }else if(actx&&musicGain){
     musicGain.gain.cancelScheduledValues(actx.currentTime);
@@ -1631,7 +1641,8 @@ function setMusic(on){
 function duckMusic(){
   if(!actx||!musicGain||!musicOn) return;
   musicGain.gain.cancelScheduledValues(actx.currentTime);
-  musicGain.gain.linearRampToValueAtTime(audio.paused?0.05:0.018,actx.currentTime+0.7);
+  /* pausing the voice pauses the whole presentation, music included */
+  musicGain.gain.linearRampToValueAtTime(voiceFrozen()?0:(audio.paused?0.05:0.018),actx.currentTime+0.7);
 }
 function tone(f0,f1,dur,type,vol,delay){
   if(!soundOn&&!musicOn) return; ensureCtx(); if(!actx) return;
@@ -1660,6 +1671,124 @@ function confettiBurst(){
     p.style.animationDelay=(Math.random()*0.25)+"s";
     box.appendChild(p);
     (function(el){setTimeout(function(){el.remove();},2100);})(p);
+  }
+}
+
+/* ---- voice pause freezes the whole screen ----
+   The narration explains what is moving, so pausing the voice freezes
+   every automatic movement in place: the years / CD4 / stages
+   simulations, cards opening, journey steps, the treatment switch,
+   game & quiz answers, page advance, scrolling, counters, background
+   and music. Resuming the voice continues each of them from the exact
+   point where it stopped. Anything the presenter moves by hand while
+   paused (scrubbing a simulation, pressing its play button, opening a
+   card, answering) still moves normally. */
+function voiceFrozen(){
+  return !!(overlayGone&&soundOn&&(userPaused||voiceStalled||(audio.paused&&!audio.ended)));
+}
+var pauseTimers=[], timersFrozen=false;
+function schedulePausable(fn,ms,bucket){
+  var entry={fn:fn,remaining:ms,id:null,startedAt:0,cancelled:false};
+  function detach(){
+    var i=pauseTimers.indexOf(entry); if(i>=0) pauseTimers.splice(i,1);
+    if(bucket){ var j=bucket.indexOf(entry); if(j>=0) bucket.splice(j,1); }
+  }
+  entry.cancel=function(){
+    entry.cancelled=true;
+    if(entry.id){ clearTimeout(entry.id); entry.id=null; }
+    detach();
+  };
+  entry.freeze=function(){
+    if(entry.id){
+      clearTimeout(entry.id); entry.id=null;
+      entry.remaining=Math.max(0,entry.remaining-(performance.now()-entry.startedAt));
+    }
+  };
+  entry.resume=function(){
+    if(entry.cancelled||entry.id) return;
+    entry.startedAt=performance.now();
+    entry.id=setTimeout(function(){
+      entry.id=null; detach();
+      if(!entry.cancelled) entry.fn();
+    },entry.remaining);
+  };
+  pauseTimers.push(entry);
+  if(bucket) bucket.push(entry);
+  if(!voiceFrozen()) entry.resume();
+  return entry;
+}
+function clearManualOverrides(){
+  if(typeof yearsState!=="undefined"&&yearsState) yearsState.manual=false;
+  if(typeof simState!=="undefined"&&simState) simState.manual=false;
+  if(typeof stageState!=="undefined"&&stageState) stageState.manual=false;
+}
+function resumeSimsWithVoice(){
+  /* a simulation scrubbed by hand while the voice was paused carries on
+     from the scrubbed point when the voice resumes */
+  if(typeof yearsState!=="undefined"&&yearsState&&yearsState.resumeWithVoice){
+    yearsState.resumeWithVoice=false;
+    if(cur===1&&yearsState.year<12) startYearsSim();
+  }
+  if(typeof simState!=="undefined"&&simState&&simState.resumeWithVoice){
+    simState.resumeWithVoice=false;
+    if(cur===3&&simState.t<1) startCd4Sim();
+  }
+  if(typeof stageState!=="undefined"&&stageState&&stageState.resumeWithVoice){
+    stageState.resumeWithVoice=false;
+    if(cur===6&&stageState.t<3) startStageSim();
+  }
+}
+function updateSimPlayLabels(frozen){
+  var lbl=frozen?"⏸ متوقفة مع الصوت":"⏸ إيقاف مؤقت";
+  if(typeof yearsState!=="undefined"&&yearsState&&yearsState.playing&&typeof yEls!=="undefined"&&yEls&&yEls.yearsPlay)
+    yEls.yearsPlay.textContent=lbl;
+  if(typeof simState!=="undefined"&&simState&&simState.playing&&typeof simPlayBtn!=="undefined"&&simPlayBtn)
+    simPlayBtn.textContent=lbl;
+  if(typeof stageState!=="undefined"&&stageState&&stageState.playing&&typeof stagePlayBtn!=="undefined"&&stagePlayBtn)
+    stagePlayBtn.textContent=lbl;
+}
+function syncVoiceFreeze(){
+  var f=voiceFrozen();
+  if(document.body) document.body.classList.toggle("voice-frozen",f);
+  if(f===timersFrozen) return;
+  timersFrozen=f;
+  clearManualOverrides();
+  if(f) pauseTimers.slice().forEach(function(e){ e.freeze(); });
+  else{
+    pauseTimers.slice().forEach(function(e){ e.resume(); });
+    resumeSimsWithVoice();
+  }
+  updateSimPlayLabels(f);
+  duckMusic();
+}
+/* seeking the voice by hand re-syncs the simulation on screen to the
+   sentence now being spoken */
+function syncSimsToVoice(){
+  if(!soundOn) return;
+  var t=audio.currentTime;
+  if(cur===1&&typeof yearsState!=="undefined"&&yearsState){
+    var durS=(yearsState.durationMs||16000)/1000;
+    yearsState.year=Math.max(0,Math.min(1,(t-0.45)/durS))*12;
+    if(handsFree){
+      var healT=DUR[1]*0.70;
+      var healYear=Math.max(0.05,Math.min(11.9,((healT-0.45)/durS)*12));
+      if(t>=healT&&yearsState.treatAt===null){
+        yearsState.treatAt=healYear;
+        yEls.yearsHeal.classList.add("done");
+        yEls.yearsHeal.textContent="✓ بدأ العلاج في السنة "+healYear.toFixed(1);
+      }else if(t<healT&&yearsState.treatAt!==null){
+        yearsState.treatAt=null;
+        yEls.yearsHeal.classList.remove("done");
+        yEls.yearsHeal.textContent="💊 ابدأ العلاج الآن";
+      }
+    }
+    updateYears();
+  }else if(cur===3&&typeof simState!=="undefined"&&simState){
+    simState.t=Math.max(0,Math.min(1,(t-0.45)/((simState.durationMs||14000)/1000)));
+    updateCd4Sim();
+  }else if(cur===6&&typeof stageState!=="undefined"&&stageState){
+    stageState.t=Math.max(0,Math.min(1,(t-0.45)/((stageState.durationMs||13000)/1000)))*3;
+    updateStageSim();
   }
 }
 
@@ -1731,9 +1860,21 @@ function playNarration(i){
 function stopNarration(){
   audio.pause(); player.classList.remove("playing"); playBtn.textContent="▶"; duckMusic();
 }
-audio.addEventListener("play",function(){ player.classList.add("playing"); playBtn.textContent="⏸"; duckMusic(); });
-audio.addEventListener("pause",function(){ player.classList.remove("playing"); playBtn.textContent="▶"; duckMusic(); });
+audio.addEventListener("play",function(){
+  player.classList.add("playing"); playBtn.textContent="⏸"; userPaused=false;
+  playerTitle.textContent="التعليق الصوتي — الصفحة "+(cur+1)+" من 12: "+TITLES[cur];
+  syncVoiceFreeze(); duckMusic();
+});
+audio.addEventListener("pause",function(){
+  player.classList.remove("playing"); playBtn.textContent="▶"; voiceStalled=false;
+  if(overlayGone&&soundOn&&userPaused&&!audio.ended)
+    playerTitle.textContent="⏸ الصوت متوقف — الحركات متوقفة معه";
+  syncVoiceFreeze(); duckMusic();
+});
+audio.addEventListener("waiting",function(){ voiceStalled=true; syncVoiceFreeze(); });
+audio.addEventListener("playing",function(){ voiceStalled=false; syncVoiceFreeze(); });
 audio.addEventListener("timeupdate",function(){
+  if(voiceStalled){ voiceStalled=false; syncVoiceFreeze(); }
   if(audio.duration){ seek.value=Math.round(audio.currentTime/audio.duration*1000); }
   seekTime.textContent=fmtTime(audio.currentTime)+" / "+fmtTime(audio.duration);
   syncCaption();
@@ -1742,12 +1883,12 @@ audio.addEventListener("loadedmetadata",function(){
   seekTime.textContent=fmtTime(audio.currentTime)+" / "+fmtTime(audio.duration);
 });
 function scheduleAdvance(ms){
-  if(autoTimer) clearTimeout(autoTimer);
-  autoTimer=setTimeout(function(){ autoTimer=null; if(cur<total-1) go(cur+1); },ms);
+  if(autoTimer) autoTimer.cancel();
+  autoTimer=schedulePausable(function(){ autoTimer=null; if(cur<total-1) go(cur+1); },ms,null);
 }
 audio.addEventListener("ended",function(){
-  player.classList.remove("playing"); playBtn.textContent="▶"; duckMusic();
-  narrationEnded=true;
+  player.classList.remove("playing"); playBtn.textContent="▶";
+  voiceStalled=false; narrationEnded=true; syncVoiceFreeze(); duckMusic();
   showCaptionSent(captionSents.length-1);
   if(!soundOn||!autoAdvance) return;
   if(demoPending){
@@ -1762,28 +1903,32 @@ audio.addEventListener("ended",function(){
 });
 audio.addEventListener("error",function(){
   /* never leave the projector stuck on a page whose audio failed */
-  narrationEnded=true;
+  voiceStalled=false; narrationEnded=true; syncVoiceFreeze();
   if(soundOn&&autoAdvance&&overlayGone&&!demoPending&&cur<total-1) scheduleAdvance(1200);
 });
 playBtn.addEventListener("click",function(){
   ensureCtx();
   if(!audio.paused){ userPaused=true; audio.pause(); return; }
-  if(audio.dataset.page!=String(cur)||audio.ended||audio.currentTime===0){ playNarration(cur); }
-  else { soundOn=true; var pr=audio.play(); if(pr&&pr.catch)pr.catch(function(){}); }
+  if(audio.dataset.page!=String(cur)||audio.ended){
+    /* restarting this page's voice restarts its movements with it */
+    soundOn=true; userPaused=false; onPage(cur);
+  }
+  else if(audio.currentTime===0){ playNarration(cur); }
+  else { soundOn=true; userPaused=false; var pr=audio.play(); if(pr&&pr.catch)pr.catch(function(){}); }
 });
 document.getElementById("replayBtn").addEventListener("click",function(){
   ensureCtx(); soundOn=true; userPaused=false; audio.dataset.page="";
   slides[cur].scrollTop=0; onPage(cur);
 });
 seek.addEventListener("input",function(){
-  if(audio.duration){ audio.currentTime=seek.value/1000*audio.duration; syncCaption(); snapFollow(); }
+  if(audio.duration){ audio.currentTime=seek.value/1000*audio.duration; syncCaption(); snapFollow(); syncSimsToVoice(); }
 });
 var autoTog=document.getElementById("autoTog");
 autoTog.addEventListener("click",function(){
   autoAdvance=!autoAdvance; handsFree=autoAdvance;
   autoTog.setAttribute("aria-pressed",autoAdvance?"true":"false");
   document.getElementById("autoBadge").style.display=autoAdvance?"":"none";
-  if(!autoAdvance){ if(autoTimer){clearTimeout(autoTimer); autoTimer=null;} clearDemo(); }
+  if(!autoAdvance){ if(autoTimer){autoTimer.cancel(); autoTimer=null;} clearDemo(); }
   sfx("click");
 });
 document.getElementById("musicTog").addEventListener("click",function(){ setMusic(!musicOn); });
@@ -1831,6 +1976,7 @@ function travelTo(slide,dest,instant){
   var dist=Math.abs(dest-slide.scrollTop);
   if(instant||reduced||dist<2){ scrollAnim=null; slide.scrollTop=dest; return; }
   scrollAnim={slide:slide,from:slide.scrollTop,to:dest,start:performance.now(),
+              manual:voiceFrozen(), /* a travel started by hand while paused still completes */
               dur:Math.max(480,Math.min(1150,420+dist*0.55))};
 }
 function activateStop(idx,instant){
@@ -1858,13 +2004,17 @@ function updateReading(instant){
   if(idx!==readingStopIdx||instant) activateStop(idx,instant);
 }
 function snapFollow(){ updateReading(true); }
-var followFrame=0;
+var followFrame=0, followLast=performance.now();
 (function followLoop(){
   followFrame++;
+  var now=performance.now(), fdt=now-followLast; followLast=now;
+  syncVoiceFreeze();
   if(overlayGone&&soundOn){
     syncCaption();
     updateReading(false);
-    if(scrollAnim){
+    if(scrollAnim&&voiceFrozen()&&!scrollAnim.manual){
+      scrollAnim.start+=fdt; /* screen travel freezes with the voice, resumes with it */
+    }else if(scrollAnim){
       var p=Math.min(1,(performance.now()-scrollAnim.start)/scrollAnim.dur);
       var e=p<0.5?4*p*p*p:1-Math.pow(-2*p+2,3)/2;
       scrollAnim.slide.scrollTop=scrollAnim.from+(scrollAnim.to-scrollAnim.from)*e;
@@ -1939,16 +2089,15 @@ window.addEventListener("resize",function(){
 /* ---- hands-free demo: games & quiz answer themselves, results appear ---- */
 var demoTimers=[], demoPending=false, demoPage=-1, demoUserTouched=false, autoClicking=false;
 function clearDemo(){
-  demoTimers.forEach(clearTimeout); demoTimers=[]; demoPending=false;
+  demoTimers.slice().forEach(function(e){ e.cancel(); }); demoTimers=[]; demoPending=false;
 }
 function demoLater(fn,ms){
   var page=demoPage;
-  var t=setTimeout(function tick(){
+  /* pausable: answers wait for the voice instead of piling up during a pause */
+  schedulePausable(function(){
     if(cur!==page||demoUserTouched||!handsFree) return;
-    if(soundOn&&audio.paused&&!audio.ended){ demoTimers.push(setTimeout(tick,600)); return; }
     fn();
-  },ms);
-  demoTimers.push(t);
+  },ms,demoTimers);
 }
 function autoClick(el){
   if(!el) return;
@@ -2021,12 +2170,12 @@ scenBox.addEventListener("click",demoTakeover);
 /* ---- page-change orchestration: simulations move on their own ---- */
 var treatUserTouched=false, journeyUserTouched=false, cardsUserTouched=false;
 function clearPageTimers(){
-  pageTimers.forEach(clearTimeout); pageTimers=[];
-  if(autoTimer){clearTimeout(autoTimer); autoTimer=null;}
+  pageTimers.slice().forEach(function(e){ e.cancel(); }); pageTimers=[];
+  if(autoTimer){autoTimer.cancel(); autoTimer=null;}
   clearDemo();
 }
 function paceMs(i,fallback){ return (soundOn&&handsFree)? DUR[i]*1000 : fallback; }
-function later(fn,ms){ pageTimers.push(setTimeout(fn,ms)); }
+function later(fn,ms){ schedulePausable(fn,ms,pageTimers); }
 function onPage(i){
   clearPageTimers();
   sideItems.forEach(function(b,j){
@@ -2035,6 +2184,9 @@ function onPage(i){
   });
   setCaption(i);
   treatUserTouched=false; journeyUserTouched=false; cardsUserTouched=false;
+  if(typeof yearsState!=="undefined"&&yearsState){ yearsState.manual=false; yearsState.resumeWithVoice=false; }
+  if(typeof simState!=="undefined"&&simState){ simState.manual=false; simState.resumeWithVoice=false; }
+  if(typeof stageState!=="undefined"&&stageState){ stageState.manual=false; stageState.resumeWithVoice=false; }
   var auto=soundOn&&handsFree&&overlayGone;
   if(i!==1) pauseYearsSim();
   if(i!==3) pauseCd4Sim();
@@ -2230,6 +2382,12 @@ function updateYears(){
 }
 function yearsFrame(ts){
   if(!yearsState.playing) return;
+  if(voiceFrozen()&&!yearsState.manual){
+    /* the years stand still while the voice is paused, then carry on with it */
+    yearsState.lastTs=ts;
+    yearsState.raf=requestAnimationFrame(yearsFrame);
+    return;
+  }
   if(yearsState.lastTs===null) yearsState.lastTs=ts;
   var dt=ts-yearsState.lastTs; yearsState.lastTs=ts;
   yearsState.year+=dt/(yearsState.durationMs||16000)*12*yearsState.speed;
@@ -2257,12 +2415,16 @@ function resetYears(play){
   if(play) startYearsSim();
 }
 yEls.yearsPlay.addEventListener("click",function(){
-  if(yearsState.playing) pauseYearsSim();
-  else startYearsSim();
+  if(yearsState.playing){ yearsState.manual=false; yearsState.resumeWithVoice=false; pauseYearsSim(); }
+  else { yearsState.manual=voiceFrozen(); yearsState.resumeWithVoice=false; startYearsSim(); }
 });
-yEls.yearsRestart.addEventListener("click",function(){ resetYears(true); });
+yEls.yearsRestart.addEventListener("click",function(){
+  yearsState.manual=voiceFrozen(); yearsState.resumeWithVoice=false; resetYears(true);
+});
 yEls.yearsScrub.addEventListener("input",function(){
-  pauseYearsSim(); yearsState.year=parseFloat(this.value); updateYears();
+  pauseYearsSim(); yearsState.manual=false;
+  yearsState.resumeWithVoice=voiceFrozen()&&handsFree;
+  yearsState.year=parseFloat(this.value); updateYears();
 });
 var speedSteps=[1,2,0.5], speedIdx=0;
 yEls.yearsSpeed.addEventListener("click",function(){
@@ -2279,6 +2441,7 @@ yEls.yearsHeal.addEventListener("click",function(){
   yEls.yearsMsg.textContent="💊 بدأ العلاج! لاحظ كيف ينحني المنحنى: الحمل الفيروسي ينهار وخلايا CD4 تتعافى، بينما الخط المتقطع يريك ما كان سيحدث دون علاج.";
   sfx("heal"); confettiBurst();
   updateYears();
+  if(!autoClicking&&voiceFrozen()){ yearsState.manual=true; yearsState.resumeWithVoice=false; }
   if(!yearsState.playing) startYearsSim();
 });
 updateYears();
@@ -2356,6 +2519,11 @@ function updateCd4Sim(){
 }
 function cd4Frame(ts){
   if(!simState.playing) return;
+  if(voiceFrozen()&&!simState.manual){
+    simState.lastTs=ts;
+    simState.raf=requestAnimationFrame(cd4Frame);
+    return;
+  }
   if(simState.lastTs===null) simState.lastTs=ts;
   var dt=ts-simState.lastTs; simState.lastTs=ts;
   simState.t+=dt/(simState.durationMs||14000);
@@ -2375,13 +2543,17 @@ function pauseCd4Sim(){
   if(simPlayBtn) simPlayBtn.textContent=simState.t>=1?"↻ إعادة المحاكاة":"▶ تشغيل المحاكاة";
 }
 simPlayBtn.addEventListener("click",function(){
-  if(simState.playing) pauseCd4Sim(); else startCd4Sim();
+  if(simState.playing){ simState.manual=false; simState.resumeWithVoice=false; pauseCd4Sim(); }
+  else { simState.manual=voiceFrozen(); simState.resumeWithVoice=false; startCd4Sim(); }
 });
 simScrub.addEventListener("input",function(){
-  pauseCd4Sim(); simState.t=this.value/1000; updateCd4Sim();
+  pauseCd4Sim(); simState.manual=false;
+  simState.resumeWithVoice=voiceFrozen()&&handsFree;
+  simState.t=this.value/1000; updateCd4Sim();
 });
 simBtns.forEach(function(b){
   b.addEventListener("click",function(){
+    simState.manual=voiceFrozen(); simState.resumeWithVoice=false;
     simState.t=[0,0.25,0.42,0.68][parseInt(b.dataset.step,10)]||0;
     updateCd4Sim(); startCd4Sim();
   });
@@ -2411,6 +2583,11 @@ function updateStageSim(){
 }
 function stageFrame(ts){
   if(!stageState.playing) return;
+  if(voiceFrozen()&&!stageState.manual){
+    stageState.lastTs=ts;
+    stageState.raf=requestAnimationFrame(stageFrame);
+    return;
+  }
   if(stageState.lastTs===null) stageState.lastTs=ts;
   var dt=ts-stageState.lastTs; stageState.lastTs=ts;
   stageState.t+=dt/(stageState.durationMs||13000)*3;
@@ -2430,14 +2607,19 @@ function pauseStageSim(){
   if(stagePlayBtn) stagePlayBtn.textContent=stageState.t>=3?"↻ إعادة المراحل":"▶ تشغيل المراحل";
 }
 stagePlayBtn.addEventListener("click",function(){
-  if(stageState.playing) pauseStageSim(); else startStageSim();
+  if(stageState.playing){ stageState.manual=false; stageState.resumeWithVoice=false; pauseStageSim(); }
+  else { stageState.manual=voiceFrozen(); stageState.resumeWithVoice=false; startStageSim(); }
 });
 stageRange.addEventListener("input",function(){
-  pauseStageSim(); stageState.t=parseFloat(this.value); updateStageSim();
+  pauseStageSim(); stageState.manual=false;
+  stageState.resumeWithVoice=voiceFrozen()&&handsFree;
+  stageState.t=parseFloat(this.value); updateStageSim();
 });
 stagePills.forEach(function(pl){
   pl.addEventListener("click",function(){
-    pauseStageSim(); stageState.t=parseInt(pl.dataset.stage,10); updateStageSim();
+    pauseStageSim(); stageState.manual=false;
+    stageState.resumeWithVoice=voiceFrozen()&&handsFree;
+    stageState.t=parseInt(pl.dataset.stage,10); updateStageSim();
   });
 });
 updateStageSim();
