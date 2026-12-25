@@ -509,6 +509,27 @@ input[type=range]{width:100%; height:44px; accent-color:var(--red); cursor:point
 .legend{font-size:.8rem; margin-top:0}
 .years-controls input[type=range]{height:32px}
 
+/* hideable audio bar + the exact box the voice is reading */
+.player.bar-hidden{display:none}
+.show-player[hidden]{display:none !important}
+.show-player{margin-inline:auto; border-color:rgba(46,230,200,.65) !important; color:#b9fff2 !important;
+  background:rgba(46,230,200,.13) !important; animation:sentIn .4s cubic-bezier(.22,1,.36,1)}
+.show-player:hover{background:rgba(46,230,200,.22) !important}
+body.player-hidden .follow-toast{bottom:calc(92px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)))}
+.reading-now{outline:2px solid rgba(46,230,200,.85); outline-offset:5px;
+  box-shadow:0 0 0 5px rgba(46,230,200,.10), 0 14px 36px rgba(46,230,200,.16) !important;
+  transition:outline-color .35s, box-shadow .35s}
+h1.reading-now,h2.reading-now,p.reading-now{border-radius:16px}
+@media (max-width:620px){
+  .show-player{padding:11px 12px; font-size:.88rem; white-space:nowrap}
+  body.player-hidden .bottombar{gap:8px; padding-inline:10px}
+  body.player-hidden .bottombar .nav-btn{padding:11px 13px; font-size:.95rem}
+  /* caption gets the full width; the toggles drop to their own row */
+  .player-row{flex-wrap:wrap}
+  .player-main{flex:1 1 calc(100% - 56px)}
+  .player-row .tog{flex:1 1 0; padding:8px 4px}
+}
+
 </style>
 </head>
 <body>
@@ -570,7 +591,7 @@ input[type=range]{width:100%; height:44px; accent-color:var(--red); cursor:point
       <h3>صفحات العرض</h3>
       <p class="side-sub">واجهة واحدة، واثنتا عشرة صفحة بداخلها. اضغط أي صفحة للانتقال إليها مباشرة.</p>
       <div class="side-list" id="sideList"></div>
-      <div class="side-foot">🔊 الصوت يقرأ وينتقل وحده، والشاشة تهبط معه حتى النهاية.</div>
+      <div class="side-foot">🔊 الصوت يقرأ وينتقل وحده، والشاشة تقف عند المربع الذي يقرأه ثم تنتقل إلى الموالي.</div>
     </aside>
     <main class="stage" id="stage">
 
@@ -1002,15 +1023,17 @@ input[type=range]{width:100%; height:44px; accent-color:var(--red); cursor:point
         </div>
       </div>
       <button class="tog" id="autoTog" type="button" aria-pressed="true" title="الانتقال التلقائي بين الصفحات مع الصوت">⏭ <span class="tog-txt">تلقائي</span></button>
-      <button class="tog" id="followTog" type="button" aria-pressed="true" title="تهبط الشاشة تلقائياً مع الصوت">⬇ <span class="tog-txt">التمرير مع الصوت</span></button>
+      <button class="tog" id="followTog" type="button" aria-pressed="true" title="تقف الشاشة عند المربع الذي يقرأه الصوت، ثم تنتقل إلى الموالي">⬇ <span class="tog-txt">التمرير مع الصوت</span></button>
       <button class="tog" id="musicTog" type="button" aria-pressed="false" title="الموسيقى الخلفية الهادئة">🎵 <span class="tog-txt">موسيقى</span></button>
       <button class="tog" id="replayBtn" type="button" title="إعادة تعليق هذه الصفحة من البداية">↻ <span class="tog-txt">إعادة</span></button>
+      <button class="tog" id="hidePlayerBtn" type="button" aria-expanded="true" aria-controls="player" title="إخفاء هذا الشريط حتى لا يحجب القراءة">⌄ <span class="tog-txt">إخفاء الشريط</span></button>
     </div>
   </div>
 
   <footer class="bottombar">
     <button class="nav-btn" id="prevBtn" type="button">→ السابق</button>
     <nav class="dots" id="dots" aria-label="التنقل بين الصفحات"></nav>
+    <button class="nav-btn show-player" id="showPlayerBtn" type="button" aria-expanded="false" aria-controls="player" title="إظهار شريط الصوت من جديد" hidden>🎧 إظهار شريط الصوت ⌃</button>
     <button class="nav-btn next" id="nextBtn" type="button">التالي ←</button>
   </footer>
 </div>
@@ -1032,14 +1055,14 @@ input[type=range]{width:100%; height:44px; accent-color:var(--red); cursor:point
     <h1>السيدا<br><span class="grad">الحقيقة أقوى من الخوف</span></h1>
     <p>عرض تفاعلي واحد في علوم الحياة والأرض: اثنتا عشرة صفحة بداخل واجهة واحدة، بتعليق صوتي يشرح كل صفحة، ومحاكاة متحركة، وألعاب واختبار بنتائج فورية.</p>
     <div class="start-feats">
-      <span>🖥️ واجهة واحدة · 12 صفحة</span><span>🔊 تعليق صوتي بالعربية</span><span>⬇ الشاشة تهبط مع الصوت</span>
+      <span>🖥️ واجهة واحدة · 12 صفحة</span><span>🔊 تعليق صوتي بالعربية</span><span>⬇ الشاشة تقف عند ما يُقرأ</span>
       <span>🎬 محاكاة عبر السنين</span><span>🏆 ألعاب ونتائج فورية</span>
     </div>
     <div class="start-btns">
       <button class="btn" id="startSound" type="button" autofocus>▶ ابدأ العرض كاملاً</button>
       <button class="btn ghost" id="startSilent" type="button">ابدأ بدون صوت</button>
     </div>
-    <div class="start-note">ضغطة واحدة فقط: بعدها يقرأ الصوت كل صفحة، وتهبط الشاشة معه، وتتحرك المحاكاة، وتظهر إجابات الألعاب والاختبار مع نتائجها، وينتقل العرض وحده من الصفحة الأولى إلى الأخيرة دون لمس أي زر. ويمكن الإيقاف أو التنقل يدوياً في أي لحظة.</div>
+    <div class="start-note">ضغطة واحدة فقط: بعدها يقرأ الصوت كل صفحة، وتقف الشاشة عند المربع الذي يقرأه ثم تنتقل إلى الموالي، ويمكن إخفاء شريط الصوت وإظهاره حتى لا يحجب القراءة، وتتحرك المحاكاة، وتظهر إجابات الألعاب والاختبار مع نتائجها، وينتقل العرض وحده من الصفحة الأولى إلى الأخيرة دون لمس أي زر. ويمكن الإيقاف أو التنقل يدوياً في أي لحظة.</div>
   </div>
 </div>
 <button class="follow-toast" id="followToast" type="button">⏸ توقف التمرير التلقائي — اضغط لاستئنافه مع الصوت</button>
@@ -1509,6 +1532,41 @@ requestAnimationFrame(draw);
 var NARR=["أهلاً بكم في هذا العرض التفاعلي حول السيدا. فيروس صغير غيّر حياة ملايين البشر، لكن العلم غيّر القصة. سنتعرف معاً على فيروس نقص المناعة البشري، وكيف يهاجم جهاز المناعة، وكيف نحمي أنفسنا والآخرين. اليوم يتعايش مع الفيروس نحو واحد وأربعين مليون شخص في العالم، ويتلقى أكثر من اثنين وثلاثين مليوناً منهم العلاج. والرسالة الأهم منذ البداية: من يلتزم بعلاجه ويصبح حمله الفيروسي غير قابل للكشف، لا ينقل الفيروس جنسياً. الحقيقة أقوى من الخوف، فلنبدأ الرحلة.", "أولاً، لا نخلط بين الاسمين. إتش آي في هو الفيروس نفسه، يدخل الجسم ويهاجم خلايا المناعة ببطء، وقد يعيش الشخص به سنوات طويلة دون أعراض، خصوصاً مع العلاج. أما السيدا فهي المرحلة المتقدمة، عندما تنهار المناعة وتظهر أمراض خطيرة. انظروا إلى المحاكاة أسفل الشاشة: السنوات تمر، وخلايا المناعة تتراجع تدريجياً دون علاج. وبعد قليل سيبدأ العلاج تلقائياً داخل المحاكاة، لتشاهدوا كيف يتوقف التراجع ويستعيد الجسم قوته. الكشف والعلاج المبكران يغيّران كل شيء.", "أين نحن في المغرب؟ يتعايش مع الفيروس نحو ثلاثة وعشرين ألفاً وخمسمئة شخص، مع نحو تسعمئة وتسعين إصابة جديدة مقدّرة كل سنة. نسبة الانتشار بين عموم السكان منخفضة، لكنها ليست صفراً. الخبر الجيد أن الإصابات الجديدة تراجعت باثنين وعشرين في المئة، والوفيات بخمسة وخمسين في المئة خلال عشر سنوات. وثلاث جهات تستحوذ على أغلب الحالات المبلّغ عنها. ويبقى نحو واحد من كل خمسة مصابين لا يعرف حالته بعد. لهذا يبقى الكشف المبكر وكسر الوصم أولوية، والكشف والعلاج متوفران مجاناً وبسرية.", "الآن نشاهد الهجوم عن قرب. خلايا سي دي أربعة هي قادة الجهاز المناعي، تنسّق الدفاع ضد الميكروبات، ولهذا يستهدفها الفيروس تحديداً. يقترب الفيروس من الخلية، ويلتصق بسطحها كما يرتبط مفتاح بقفله، ثم يدخل ويحوّل مادته الوراثية ويدمجها في جينوم الخلية. عندها تصبح الخلية مصنعاً مجبراً على إنتاج نسخ جديدة، حتى تموت وتتحرر آلاف الفيروسات لمهاجمة خلايا أخرى. ومع تكرار هذه الدورة لسنوات تضعف المناعة. العلاج المضاد للفيروسات يكسر هذه الدورة.", "كيف ينتقل الفيروس؟ عبر أربع طرق فقط: العلاقات الجنسية غير المحمية، والدم الملوث ومشاركة الإبر، ومن الأم إلى طفلها دون علاج، والأدوات الحادة الملوثة غير المعقمة. وستنفتح البطاقات الأربع واحدة تلو الأخرى أمامكم لقراءة التفاصيل. وفي المقابل، لا ينتقل أبداً عبر الحياة اليومية: لا بالمصافحة، ولا بالعناق، ولا بمشاركة الطعام، ولا في الحمّامات والمسابح، ولا بلسعات البعوض، ولا بالدراسة والعمل معاً. معرفة طرق الانتقال الحقيقية تحمينا من العدوى ومن الخوف معاً.", "حان وقت لعبة سريعة مع القسم: صح أم خطأ؟ ستظهر أمامكم ست عبارات عن الحياة اليومية مع الفيروس. فكّروا في كل عبارة، وستظهر الإجابة الصحيحة مع التفسير والنقاط تباعاً أمامكم. تذكّروا ما تعلمناه: الفيروس لا ينتقل بالمصافحة أو العناق، والعلاج يسيطر عليه لكنه لا يشفي منه نهائياً بعد، ومشاركة الإبر خطيرة جداً، والأم الملتزمة بالعلاج يمكن أن تنجب طفلاً سليماً. وفي النهاية تظهر النتيجة الكاملة، ثم ننتقل معاً إلى الصفحة الموالية دون أن تلمسوا أي زر.", "دون علاج، تمر العدوى بأربع مراحل. الأولى هي العدوى الحادة في الأسابيع الأولى، حيث يتكاثر الفيروس بسرعة ويصل إلى ذروته، وقد تظهر أعراض تشبه الإنفلونزا. الثانية هي الكمون السريري، وقد يدوم سنوات دون أي عرض، بينما يدمّر الفيروس المناعة بصمت. الثالثة هي تراجع المناعة، مع فقدان الوزن والالتهابات المتكررة. والرابعة هي مرحلة السيدا، عندما تنهار المناعة وتظهر الأمراض الانتهازية. لاحظوا أن أخطر مرحلة لنقل الفيروس هي الأولى، حين لا يعرف الشخص بعد أنه مصاب.", "تخيّلوا شخصاً يشك أنه تعرّض للفيروس، فماذا يفعل؟ إذا حدث تعرّض عالي الخطورة قبل أقل من اثنتين وسبعين ساعة، عليه التوجه فوراً لطلب العلاج الوقائي بعد التعرّض. ثم يأتي الكشف: اختبار سريع ومجاني وسري، مع الانتباه لفترة النافذة التي قد يحتاج فيها الجسم أسابيع لإنتاج أجسام مضادة قابلة للكشف. النتيجة الإيجابية الأولية يجب تأكيدها مخبرياً. وإذا تأكدت الإصابة يبدأ العلاج فوراً، وإذا كانت سلبية توضع خطة وقاية. الكشف هو الطريقة الوحيدة لمعرفة الإصابة.", "هنا نقطة التحول في القصة كلها: العلاج. شاهدوا أولاً حال الجسم دون علاج، ثم سيتبدّل المشهد تلقائياً إلى حاله مع العلاج المنتظم لتلاحظوا الفرق. الأدوية المضادة للفيروسات، وغالباً قرص واحد يومياً، توقف تكاثر الفيروس، فينخفض الحمل الفيروسي حتى يصبح غير قابل للكشف، وتستعيد خلايا المناعة قوتها، ويعيش الشخص عمراً طبيعياً تقريباً. وهذا هو مبدأ يو يساوي يو: حمل فيروسي غير قابل للكشف يعني عدم نقل الفيروس عبر العلاقات الجنسية. لا يوجد بعد لقاح ولا شفاء نهائي، لكن توجد سيطرة شبه كاملة بالعلاج.", "الوقاية تُبنى في مواقف الحياة الواقعية. أمامكم ثلاثة مواقف: صديق يقترح مشاركة إبرة مستعملة، وعلاقة غير محمية حدثت قبل يوم واحد، وزميل في القسم متعايش مع الفيروس ويتابع علاجه. فكّروا في كل موقف، وسيظهر التصرف الصحيح مع التفسير تباعاً. وتذكّروا أن وسائل الوقاية تجتمع ولا تتنافس: الواقي، والكشف المنتظم، وعدم مشاركة الأدوات الحادة، والعلاج الوقائي قبل التعرّض للفئات الأكثر عرضة، والعلاج بعد التعرّض في الطوارئ. ثم ننتقل تلقائياً إلى الاختبار الختامي.", "وصلنا إلى الاختبار الختامي مع الجمهور. ستة أسئلة تلخص أهم ما تعلمناه: الفرق بين الفيروس والسيدا، وطرق الانتقال، والخلايا المستهدفة، وأهمية الكشف، ومبدأ يو يساوي يو، ومهلة العلاج الوقائي بعد التعرّض. فكّروا في كل سؤال، وستظهر الإجابة الصحيحة مع التفسير تباعاً، وفي النهاية تظهر النتيجة الكاملة. وبالتوفيق للجميع.", "في الختام، تذكّروا هذه الرسالة: الفيروس ينتقل بالدم والسوائل، أما الوصم فينتقل بالجهل. الشخص المتعايش مع الفيروس والملتزم بعلاجه يعيش حياة طبيعية، يدرس ويعمل ويحب، ولا ينقل الفيروس. عدونا الحقيقي ليس المصاب، بل الخوف والتمييز ونقص المعلومة. احموا أنفسكم، واعرفوا حالتكم بالكشف، وادعموا الآخرين بدل إقصائهم. المصافحة والصداقة والاحترام لا تنقل شيئاً، إلا الإنسانية. شكراً لحسن انتباهكم."];
 var DUR=[43.08,43.36,49.32,43.04,43.20,40.04,43.68,42.76,46.64,43.96,30.32,39.40]; /* narration seconds per page */
 var handsFree=true; /* one click, then voice + scroll + simulations + answers run alone */
+/* Real sentence start times (seconds) measured from the narration files
+   themselves (the pauses between sentences), so captions, highlights and
+   scrolling land on the sentence actually being spoken. */
+var SENT_STARTS=[
+ [0,3.52,9.89,18.86,29.07,39.64],
+ [0,2.69,14.69,21.86,30.03,39.54],
+ [0,1.90,13.20,19.12,29.58,34.42,40.35],
+ [0,2.63,11.90,24.39,35.22,39.57],
+ [0,1.98,16.42,22.77,37.71],
+ [0,4.28,8.74,15.23,32.19],
+ [0,3.77,14.10,23.07,29.39,36.18],
+ [0,4.88,15.34,27.92,32.61,39.17],
+ [0,3.87,13.46,30.70,39.84],
+ [0,3.92,17.74,23.33,40.41],
+ [0,3.53,20.21,28.77],
+ [0,8.74,18.77,25.24,31.56,37.59]
+];
+/* Reading anchors: [sentence index, fraction inside that sentence, element selector].
+   The screen dwells on the exact box being read, moves only when the voice moves
+   to the next box, and pans slowly through a box taller than the screen. */
+var READ_STOPS=[
+ /* 1 opening */ [[0,0,"h1"],[1,0,".lead"],[3,0,".hero-stats .stat:nth-child(1)"],[3,0.56,".hero-stats .stat:nth-child(2)"],[4,0,".hero-stats .stat:nth-child(3)"],[5,0,"h1"]],
+ /* 2 HIV vs AIDS */ [[0,0,"h2"],[1,0,".vs .card:nth-child(1)"],[2,0,".vs .card:nth-child(3)"],[3,0,"#yearsSim"]],
+ /* 3 Morocco */ [[0,0,"h2"],[1,0,".hero-stats .stat:nth-child(1)"],[1,0.51,".hero-stats .stat:nth-child(2)"],[2,0,".hero-stats .stat:nth-child(4)"],[3,0,".note"],[4,0,".grid2>.card"],[5,0,".grid2>.card p:last-child"],[6,0,".note"]],
+ /* 4 CD4 attack */ [[0,0,"#simScene"],[1,0,"#simText"],[2,0,"#simScene"],[4,0,".sim-grid .meter"],[5,0,".sim-grid .card .meter:last-child"]],
+ /* 5 transmission */ [[0,0,"h2"],[1,0.14,".tcard:nth-child(1)"],[1,0.33,".tcard:nth-child(2)"],[1,0.52,".tcard:nth-child(3)"],[1,0.75,".tcard:nth-child(4)"],[2,0,".grid4"],[3,0,".wrap>.card"]],
+ /* 6 true/false */ [[0,0,"h2"],[1,0,".q-card"]],
+ /* 7 stages */ [[0,0,".stage-pills"],[1,0,".grid2 .card:first-child"],[5,0,".grid2 .card:last-child p"]],
+ /* 8 testing */ [[0,0,"h2"],[1,0,"#jDetail"],[5,0,".note"]],
+ /* 9 treatment */ [[0,0,"h2"],[1,0,".switch-row"],[1,0.32,".grid2>.card:first-child"],[2,0.66,".grid2>.card:last-child"],[3,0,"#treatNote"]],
+ /* 10 scenarios */ [[0,0,"h2"],[1,0.15,".scenario:nth-child(1)"],[1,0.40,".scenario:nth-child(2)"],[1,0.67,".scenario:nth-child(3)"],[2,0,"#scenarios"],[3,0,".note"]],
+ /* 11 quiz */ [[0,0,"h2"],[1,0,".q-card"]],
+ /* 12 conclusion */ [[0,0,"h2"],[1,0,".lead"],[3,0,".grid3 .card:nth-child(1)"],[3,0.23,".grid3 .card:nth-child(2)"],[3,0.55,".grid3 .card:nth-child(3)"],[5,0,".sources"]]
+];
+var readingStops=[], readingStopIdx=-1, readingEl=null, readingStopEnd=1, scrollAnim=null;
 var soundOn=false, autoAdvance=true, musicOn=false, overlayGone=false, userPaused=false;
 var audio=document.getElementById("narrAudio");
 var player=document.getElementById("player"), playBtn=document.getElementById("playBtn"),
@@ -1607,15 +1665,39 @@ function confettiBurst(){
 
 /* ---- narration player ---- */
 function pageAudioSrc(i){ return "assets/audio/page-"+(i<9?"0":"")+(i+1)+".mp3"; }
-var captionSents=[], captionSentIdx=-1;
+var captionSents=[], captionSentIdx=-1, captionRanges=[];
 function splitSents(t){
   var parts=t.match(/[^.؟!]+[.؟!]?/g)||[t];
   return parts.map(function(x){return x.trim();}).filter(Boolean);
 }
+/* spoken length of a sentence: characters plus the pauses at commas/colons,
+   so captions and reading anchors land on the words actually being spoken */
+function sentWeight(t){
+  return t.length+6+((t.match(/،/g)||[]).length*5)+((t.match(/:/g)||[]).length*3);
+}
+function audioDur(){ return (audio.duration&&isFinite(audio.duration))?audio.duration:DUR[cur]; }
 function setCaption(i){
   playerTitle.textContent="التعليق الصوتي — الصفحة "+(i+1)+" من 12: "+TITLES[i];
   captionSents=splitSents(NARR[i]); captionSentIdx=-1;
   caption.title=NARR[i];
+  var starts=SENT_STARTS[i];
+  if(starts&&starts.length===captionSents.length){
+    captionRanges=starts.map(function(s,j){
+      return {start:s/DUR[i],end:(j+1<starts.length?starts[j+1]:DUR[i])/DUR[i]};
+    });
+  }else{
+    var total=0, weights=captionSents.map(function(s){ var w=sentWeight(s); total+=w; return w; });
+    var acc=0;
+    captionRanges=weights.map(function(w){
+      var r={start:acc/total,end:(acc+w)/total}; acc+=w; return r;
+    });
+  }
+  readingStops=(READ_STOPS[i]||[]).map(function(st){
+    var r=captionRanges[Math.min(st[0],captionRanges.length-1)]||{start:0,end:1};
+    return {sent:st[0],sel:st[2],at:r.start+st[1]*(r.end-r.start)};
+  }).sort(function(a,b){return a.at-b.at;});
+  readingStopIdx=-1; scrollAnim=null;
+  if(readingEl){ readingEl.classList.remove("reading-now"); readingEl=null; }
   showCaptionSent(0);
 }
 function showCaptionSent(idx){
@@ -1625,10 +1707,11 @@ function showCaptionSent(idx){
   caption.classList.remove("sent-in"); void caption.offsetWidth; caption.classList.add("sent-in");
 }
 function syncCaption(){
-  if(!audio.duration||!captionSents.length) return;
-  var total=0, lens=captionSents.map(function(x){total+=x.length+1; return x.length+1;});
-  var pos=audio.currentTime/audio.duration*total, acc=0;
-  for(var i=0;i<lens.length;i++){ acc+=lens[i]; if(pos<acc){ showCaptionSent(i); return; } }
+  if(!captionSents.length) return;
+  var pos=audio.ended?1:audio.currentTime/audioDur();
+  for(var i=0;i<captionRanges.length;i++){
+    if(pos<captionRanges[i].end){ showCaptionSent(i); return; }
+  }
   showCaptionSent(captionSents.length-1);
 }
 var preloadAudio=new Audio(); preloadAudio.preload="auto";
@@ -1724,26 +1807,88 @@ document.addEventListener("pointerdown",function(){
   ensureCtx(); if(overlayGone&&musicOn) setMusic(true);
 },{once:true});
 
-/* ---- screen scrolls down with the voice ---- */
+/* ---- screen stands on the box the voice is reading ----
+   No proportional drift: while a box is being read the screen holds still
+   (or pans slowly through it if it is taller than the screen); when the
+   voice moves to the next box, the screen travels there directly. */
 var followOn=true, followSuspended=false;
 var followTog=document.getElementById("followTog"), followToast=document.getElementById("followToast");
 function hideFollowToast(){ followToast.classList.remove("show"); }
-function followTarget(){
-  var slide=slides[cur]; if(!slide) return 0;
-  var max=slide.scrollHeight-slide.clientHeight;
-  if(max<=4||!audio.duration) return 0;
-  var prog=audio.currentTime/audio.duration;
-  var mapped=Math.max(0,Math.min(1,(prog-0.05)/0.88));
-  var eased=mapped*mapped*(3-2*mapped);
-  return max*eased;
+function elBox(slide,el){
+  var sr=slide.getBoundingClientRect(), er=el.getBoundingClientRect();
+  return {top:er.top-sr.top+slide.scrollTop,height:er.height};
 }
-function snapFollow(){
-  if(followOn&&!followSuspended&&soundOn) slides[cur].scrollTop=followTarget();
+function anchorTarget(slide,el){
+  var max=Math.max(0,slide.scrollHeight-slide.clientHeight), view=slide.clientHeight;
+  if(max<=4) return 0;
+  var b=elBox(slide,el), curTop=slide.scrollTop;
+  /* already fully on screen: do not move at all while it is read */
+  if(b.height<=view-16&&b.top>=curTop+6&&b.top+b.height<=curTop+view-6) return curTop;
+  var dest=(b.height>view*0.6)? b.top-14 : b.top-(view-b.height)/2;
+  return Math.max(0,Math.min(max,dest));
 }
+function travelTo(slide,dest,instant){
+  var dist=Math.abs(dest-slide.scrollTop);
+  if(instant||reduced||dist<2){ scrollAnim=null; slide.scrollTop=dest; return; }
+  scrollAnim={slide:slide,from:slide.scrollTop,to:dest,start:performance.now(),
+              dur:Math.max(480,Math.min(1150,420+dist*0.55))};
+}
+function activateStop(idx,instant){
+  var slide=slides[cur], stop=readingStops[idx];
+  if(!slide||!stop) return;
+  readingStopIdx=idx;
+  readingStopEnd=(idx+1<readingStops.length)?readingStops[idx+1].at:1;
+  var el=slide.querySelector(stop.sel);
+  if(el&&el!==readingEl){
+    if(readingEl) readingEl.classList.remove("reading-now");
+    readingEl=el; readingEl.classList.add("reading-now");
+  }
+  if(el&&followOn&&!followSuspended) travelTo(slide,anchorTarget(slide,el),instant);
+}
+function refreshReadingAnchor(instant){
+  if(readingStopIdx>=0) activateStop(readingStopIdx,instant);
+}
+function updateReading(instant){
+  if(!overlayGone||!soundOn||!readingStops.length){
+    if(readingEl){ readingEl.classList.remove("reading-now"); readingEl=null; readingStopIdx=-1; }
+    return;
+  }
+  var pos=audio.ended?1:audio.currentTime/audioDur(), idx=0;
+  for(var i=0;i<readingStops.length;i++){ if(pos>=readingStops[i].at) idx=i; }
+  if(idx!==readingStopIdx||instant) activateStop(idx,instant);
+}
+function snapFollow(){ updateReading(true); }
+var followFrame=0;
 (function followLoop(){
-  if(followOn&&!followSuspended&&soundOn&&overlayGone&&!audio.paused&&!audio.ended){
-    var slide=slides[cur], target=followTarget(), diff=target-slide.scrollTop;
-    if(Math.abs(diff)>0.6) slide.scrollTop+=diff*0.05;
+  followFrame++;
+  if(overlayGone&&soundOn){
+    syncCaption();
+    updateReading(false);
+    if(scrollAnim){
+      var p=Math.min(1,(performance.now()-scrollAnim.start)/scrollAnim.dur);
+      var e=p<0.5?4*p*p*p:1-Math.pow(-2*p+2,3)/2;
+      scrollAnim.slide.scrollTop=scrollAnim.from+(scrollAnim.to-scrollAnim.from)*e;
+      if(p>=1) scrollAnim=null;
+    }else if(followOn&&!followSuspended&&readingEl&&!audio.paused&&!audio.ended){
+      var slide=slides[cur], view=slide.clientHeight, b=elBox(slide,readingEl);
+      if(b.height>view+24){
+        /* tall box: walk through it slowly, in step with the sentence */
+        var stop=readingStops[readingStopIdx];
+        var span=Math.max(0.001,readingStopEnd-(stop?stop.at:0));
+        var prog=Math.max(0,Math.min(1,(audio.currentTime/audioDur()-(stop?stop.at:0))/span));
+        var max=Math.max(0,slide.scrollHeight-view);
+        var from=Math.max(0,Math.min(max,b.top-14));
+        var to=Math.max(0,Math.min(max,b.top+b.height-view+14));
+        var dest=from+(to-from)*(prog*prog*(3-2*prog));
+        if(Math.abs(dest-slide.scrollTop)>0.7) slide.scrollTop+=(dest-slide.scrollTop)*0.08;
+      }else if(followFrame%14===0){
+        /* layout shifted under the reading box (a card opened, feedback
+           appeared, the bar was hidden): settle back onto it gently */
+        if(b.top<slide.scrollTop-28||b.top+b.height>slide.scrollTop+view+28){
+          travelTo(slide,anchorTarget(slide,readingEl),false);
+        }
+      }
+    }
   }
   requestAnimationFrame(followLoop);
 })();
@@ -1756,12 +1901,39 @@ slides.forEach(function(slide){
     },{passive:true});
   });
 });
-followToast.addEventListener("click",function(){ followSuspended=false; hideFollowToast(); });
+followToast.addEventListener("click",function(){
+  followSuspended=false; hideFollowToast(); refreshReadingAnchor(false);
+});
 followTog.addEventListener("click",function(){
   followOn=!followOn;
   followTog.setAttribute("aria-pressed",followOn?"true":"false");
-  if(followOn){ followSuspended=false; hideFollowToast(); }
+  if(followOn){ followSuspended=false; hideFollowToast(); refreshReadingAnchor(false); }
+  else scrollAnim=null;
   sfx("click");
+});
+
+/* ---- hide / bring back the audio bar so it never covers the reading ---- */
+var hidePlayerBtn=document.getElementById("hidePlayerBtn"),
+    showPlayerBtn=document.getElementById("showPlayerBtn");
+function setPlayerHidden(hidden){
+  player.classList.toggle("bar-hidden",hidden);
+  document.body.classList.toggle("player-hidden",hidden);
+  showPlayerBtn.hidden=!hidden;
+  hidePlayerBtn.setAttribute("aria-expanded",hidden?"false":"true");
+  showPlayerBtn.setAttribute("aria-expanded",hidden?"false":"true");
+  /* the stage just grew/shrank: settle back onto the box being read */
+  requestAnimationFrame(function(){
+    refreshReadingAnchor(false);
+    if(typeof updateCd4Sim==="function") updateCd4Sim();
+  });
+  sfx("click");
+}
+hidePlayerBtn.addEventListener("click",function(){ setPlayerHidden(true); });
+showPlayerBtn.addEventListener("click",function(){ setPlayerHidden(false); });
+var resizeTimer=null;
+window.addEventListener("resize",function(){
+  clearTimeout(resizeTimer);
+  resizeTimer=setTimeout(function(){ refreshReadingAnchor(false); },160);
 });
 
 /* ---- hands-free demo: games & quiz answer themselves, results appear ---- */
@@ -1873,7 +2045,7 @@ function onPage(i){
     later(function(){ if(cur===1) startYearsSim(); },450);
     if(auto) later(function(){
       if(cur===1&&yearsState.treatAt===null) autoClick(yEls.yearsHeal);
-    },DUR[1]*580);
+    },DUR[1]*700); /* treatment starts as the voice announces it */
   }
   if(i===3){
     simState.durationMs=paceMs(3,14000)*0.9;
@@ -1889,7 +2061,7 @@ function onPage(i){
     var cards=[].slice.call(document.querySelectorAll(".tcard"));
     if(auto) cards.forEach(function(c){ c.classList.remove("open"); });
     cards.forEach(function(c,idx){
-      var at=auto? DUR[4]*1000*(0.16+idx*0.2) : 900+idx*3400;
+      var at=auto? DUR[4]*1000*[0.094,0.156,0.221,0.295][idx] : 900+idx*3400; /* each card opens as the voice names it */
       later(function(){
         if(cur!==4||cardsUserTouched) return;
         if(auto) c.classList.add("open");
@@ -1901,7 +2073,7 @@ function onPage(i){
     if(auto) setJourney(0);
     var steps=auto? [1,2,3] : [1,2,3,0,1,2,3];
     steps.forEach(function(step,k){
-      var at=auto? DUR[7]*1000*(0.27+k*0.24) : (k+1)*3800;
+      var at=auto? DUR[7]*1000*[0.36,0.65,0.75][k] : (k+1)*3800; /* step changes with its sentence */
       later(function(){ if(cur===7&&!journeyUserTouched) setJourney(step); },at);
     });
   }
@@ -1909,7 +2081,7 @@ function onPage(i){
     if(auto){ setTreat("off"); syncTreatVisual("off"); }
     later(function(){
       if(cur===8&&!treatUserTouched){ setTreat("on"); syncTreatVisual("on"); }
-    },auto? DUR[8]*500 : 4600);
+    },auto? DUR[8]*160 : 4600); /* switches when the voice says it switches */
   }
   if(auto&&(i===5||i===9||i===10)) startDemo(i);
   if(soundOn&&overlayGone&&!userPaused){ playNarration(i); }
@@ -1942,6 +2114,7 @@ document.addEventListener("keydown",function(e){
     e.preventDefault(); playBtn.click();
   }
   if(e.key==="m"||e.key==="M"){ setMusic(!musicOn); }
+  if(e.key==="h"||e.key==="H"){ setPlayerHidden(!player.classList.contains("bar-hidden")); }
 });
 
 /* ===== professional years simulation: continuous, year by year ===== */
